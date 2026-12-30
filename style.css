@@ -484,37 +484,6 @@
 .sillyphone-fab-btn:hover { box-shadow: 0 8px 28px rgba(108,99,255,0.7), 0 3px 10px rgba(0,0,0,0.5); }
 .sillyphone-fab-btn:active { cursor: grabbing; }
 
-/* Laptop Mode overrides */
-.rpg-phone[data-device="laptop"] {
-    border-radius: 12px;
-}
-.rpg-phone[data-device="laptop"] .rpg-phone-shell {
-    width: 1000px;
-    height: 800px;
-    max-width: 90vw;
-    max-height: 90vh;
-    border-radius: 12px;
-    box-shadow: inset 0 0 0 2px rgba(255,255,255,0.05);
-}
-.rpg-phone[data-device="laptop"] .rpg-phone-screen {
-    font-size: 110%; /* bigger text */
-}
-
-/* Reddit Desktop Layout */
-.rpg-phone[data-device="laptop"] .rpg-phone-reddit-tabs {
-    flex-direction: row;
-    justify-content: flex-start;
-}
-.rpg-phone[data-device="laptop"] .rpg-phone-reddit-post-body {
-    max-height: 400px; /* longer text before cutoff */
-}
-
-/* Messages Desktop Layout */
-.rpg-phone[data-device="laptop"] .rpg-phone-sms-bubble {
-    max-width: 60%;
-}
-
-
 /* Leave the composer in view while Android's on-screen keyboard is open. */
 #sillyphone_panel .rpg-phone-shell {
     max-height: min(90dvh, calc(var(--phone-visible-height, 100dvh) - 16px));
@@ -524,3 +493,39 @@
 .rpg-phone--compact .rpg-phone-statusbar { height: 24px; padding-top: 2px; }
 .rpg-phone--compact .rpg-phone-sms-compose { padding: 4px 10px; }
 .rpg-phone--compact .rpg-phone-shell:has(.rpg-phone-sms-thread) .rpg-phone-dock { display: none; }
+
+
+/* Fill the browser's visible area on touch devices, including in landscape. */
+#sillyphone_panel.rpg-phone--mobile {
+    width: 100%;
+    height: var(--phone-visible-height, 100dvh);
+    overscroll-behavior: contain;
+}
+#sillyphone_panel.rpg-phone--mobile .rpg-phone-shell {
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    max-width: none;
+    max-height: none;
+    box-sizing: border-box;
+    resize: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+.rpg-phone--mobile .rpg-phone-notch { display: none; }
+.rpg-phone--mobile .rpg-phone-dock { border-radius: 0; }
+.rpg-phone--mobile .rpg-phone-statusbar { cursor: default; padding-inline: 10px; }
+.rpg-phone--mobile #rpg_phone_putdown_btn {
+    top: 22px !important;
+    transform: translate(-50%, -50%) !important;
+    padding: 2px 8px !important;
+    font-size: 12px !important;
+}
+.rpg-phone--mobile .rpg-phone-homescreen {
+    grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
+    gap: 16px 10px;
+    padding: 16px 12px;
+}
+.rpg-phone--mobile .rpg-phone-nav-btn { min-width: 40px; min-height: 40px; }
+.rpg-phone--mobile.rpg-phone--compact #rpg_phone_putdown_btn { top: 12px !important; }

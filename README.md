@@ -1,7 +1,7 @@
 # SillyPhone 📱
 
 Maintenance fork of [Mimo433/SillyPhone](https://github.com/Mimo433/SillyPhone).
-Version 1.4.2 was tested on SillyTavern 1.20.2 with a mouse and emulated touch input.
+Version 1.4.3 was tested on SillyTavern 1.20.2 with a mouse and emulated touch input.
 If you have the original installed, back up your settings and replace the old extension before installing this fork. Both use the same folder and settings key.
 
 A full-featured smartphone simulation extension for [SillyTavern](https://github.com/SillyTavern/SillyTavern).
@@ -9,7 +9,7 @@ A full-featured smartphone simulation extension for [SillyTavern](https://github
 ## Features
 
 - **Draggable phone icon (FAB)** — floating button you can place anywhere on screen
-- **Draggable phone panel** — drag the phone by its status bar to reposition it
+- **Draggable phone panel** — drag the phone by its status bar on desktop. On mobile the phone fills the visible area
 - **📞 Dialer** — call any NPC with full AI-driven conversation transcripts
 - **💬 Messages (SMS)** — two-way AI-powered text message threads with any NPC
 - **🔍 Google** — AI-generated web browsing in your story's world
@@ -46,7 +46,7 @@ A full-featured smartphone simulation extension for [SillyTavern](https://github
 
 1. After installing, a 📱 phone icon will appear on your screen
 2. Click it to open the phone — drag it to reposition it
-3. Drag the phone panel by its **status bar** to move it around
+3. On desktop, drag the panel by its **status bar** to move it around
 4. Configure settings in **Extensions** → **SillyPhone** (sidebar)
 
 ### NPC Auto-Contact

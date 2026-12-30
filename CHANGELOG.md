@@ -1,5 +1,11 @@
 # SillyPhone Changelog
 
+## [1.4.3] - Phone only
+
+- Use one phone launcher and remove the laptop mode and manual scaling controls.
+- Fill the visible mobile viewport, ignoring old size and position settings.
+- Adapt the app grid to the screen width.
+
 ## [1.4.2] - Mobile messaging
 
 - Fit SMS threads to the visible area when the on-screen keyboard opens.

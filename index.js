@@ -51,12 +51,8 @@ const DEFAULTS = {
     putDownMessageToTextbox: false,
     imageGenCommand: '/imagine quiet=true "{{prompt}}"',
     imagePromptInstruction: 'detailed visual description of the photo if applicable, else empty string',
-    phoneMode: false,
     profileVisualPrompt: 'Detailed physical description (body type, size, eye color, facial shape, hair style, hair colors, glasses, makeup, clothing style)',
     experimentalAutoNavigate: false,
-    laptopModeEnabled: true,
-    phoneScale: 100,
-    laptopScale: 100,
 };
 
 function getSettings() {
@@ -466,7 +462,7 @@ function buildPhoneContextBlock() {
         const ps = getPhoneState();
         if (!ps) return '';
 
-        let prefix = 'CRITICAL INSTRUCTION: If the narrative mentions the player put down their phone or closed their computer after X minutes, use the [PHONE/COMPUTER_ACTIVITY] block below to summarize what they were just doing on it.\n';
+        let prefix = 'CRITICAL INSTRUCTION: If the narrative mentions the player put down their phone after X minutes, use the [PHONE/COMPUTER_ACTIVITY] block below to summarize what they were just doing on it.\n';
 
         const depth = Math.max(1, s.contextDepth || 20);
         const recent = ps.phoneHistory.slice(-depth);
@@ -756,30 +752,7 @@ function openPhone() {
     _phoneSessionStartTime = Date.now();
     _phoneLastActivityTime = Date.now();
     
-    const s = getSettings();
     const shell = _phoneEl.querySelector('.rpg-phone-shell');
-    
-    // Restore custom dimension overrides
-    _phoneEl.style.width = '';
-    _phoneEl.style.height = '';
-    shell.style.width = globalThis._rpgLaptopMode ? (s.customLaptopWidth || '') : (s.customPhoneWidth || '');
-    shell.style.height = globalThis._rpgLaptopMode ? (s.customLaptopHeight || '') : (s.customPhoneHeight || '');
-    _phoneEl.querySelector('.rpg-phone-screen').style.fontSize = '';
-
-    let finalScale = 1;
-    if (globalThis._rpgLaptopMode) {
-        _phoneEl.dataset.device = 'laptop';
-        finalScale = (s.laptopScale || 100) / 100;
-        shell.style.transform = `scale(${finalScale})`;
-        shell.style.transformOrigin = 'center center';
-    } else {
-        delete _phoneEl.dataset.device;
-        finalScale = (s.phoneScale || 100) / 100;
-        if (s.phoneMode) finalScale *= 0.85; // Mobile layout support
-        shell.style.transform = `scale(${finalScale})`;
-        shell.style.transformOrigin = 'center center';
-    }
-    
     _phoneEl.style.display = 'flex';
     _applyGenreSkin();
     _layoutPhone();
@@ -790,34 +763,16 @@ function openPhone() {
     const btn = _phoneEl.querySelector('#rpg_phone_putdown_btn');
     const updatePutDownPos = () => {
         if (btn) {
-            btn.innerHTML = globalThis._rpgLaptopMode ? '💻 Close computer' : '📱 Put down phone';
             const h = shell.offsetHeight || 812;
-            btn.style.top = `calc(50% - ${(h * finalScale / 2) + 40}px)`;
+            btn.style.top = `calc(50% - ${(h / 2) + 40}px)`;
         }
     };
     updatePutDownPos();
 
     if (!globalThis._rpgPhoneResizeObserver) {
-        let resizeTimeout;
         globalThis._rpgPhoneResizeObserver = new ResizeObserver(() => {
             if (!_isOpen) return; // Ignore resize events while closing/hidden to prevent state bleed
             updatePutDownPos();
-            if (shell.style.width || shell.style.height) {
-                clearTimeout(resizeTimeout);
-                const currentModeIsLaptop = globalThis._rpgLaptopMode;
-                resizeTimeout = setTimeout(() => {
-                    if (!_isOpen) return;
-                    const st = getSettings();
-                    if (currentModeIsLaptop) {
-                        st.customLaptopWidth = shell.style.width;
-                        st.customLaptopHeight = shell.style.height;
-                    } else {
-                        st.customPhoneWidth = shell.style.width;
-                        st.customPhoneHeight = shell.style.height;
-                    }
-                    saveSettings();
-                }, 500);
-            }
         });
         globalThis._rpgPhoneResizeObserver.observe(shell);
     }
@@ -845,6 +800,7 @@ function _makeDraggable(el, handle, onDragEnd, onTap) {
     handle.style.touchAction = 'none';
 
     handle.addEventListener('pointerdown', e => {
+        if (el.classList.contains('rpg-phone--mobile')) return;
         if (!e.isPrimary || e.button !== 0 || drag) return;
         suppressClick = false;
         const rect = el.getBoundingClientRect();
@@ -926,9 +882,7 @@ function _buildPhonePanel() {
             const ps = getPhoneState();
             const totalMs = ps ? (ps.phoneActiveTimeMs || 0) : 0;
             const minutes = Math.max(1, Math.round(totalMs / 60000));
-            const deviceName = globalThis._rpgLaptopMode ? 'computer' : 'phone';
-            const action = globalThis._rpgLaptopMode ? 'closed' : 'put down';
-            const msg = `You ${action} the ${deviceName} after using it for ${minutes} minute${minutes > 1 ? 's' : ''}.`;
+            const msg = `You put down the phone after using it for ${minutes} minute${minutes > 1 ? 's' : ''}.`;
             
             // Reset active time since they intentionally put it down
             if (ps) {
@@ -980,10 +934,8 @@ function _buildPhonePanel() {
 }
 
 function _phoneShellHTML() {
-    const s = getSettings();
-    const scaleStyle = s.phoneMode ? 'transform: scale(0.85); transform-origin: center center;' : '';
     return `
-<div class="rpg-phone-shell" style="${scaleStyle}">
+<div class="rpg-phone-shell">
   <div class="rpg-phone-notch"></div>
   <div class="rpg-phone-statusbar" id="rpg_phone_statusbar">
     <span class="rpg-phone-time" id="rpg_phone_time">12:00</span>
@@ -1032,9 +984,17 @@ function _layoutPhone() {
     if (!_isOpen) return;
     const view = window.visualViewport;
     const height = view?.height ?? window.innerHeight;
+    const mobile = window.matchMedia('(pointer: coarse), (max-width: 600px)').matches;
+    _phoneEl.classList.toggle('rpg-phone--mobile', mobile);
     const compact = height < 460;
     _phoneEl.classList.toggle('rpg-phone--compact', compact);
     _phoneEl.style.setProperty('--phone-visible-height', Math.floor(height) + 'px');
+    if (mobile) {
+        _phoneEl.style.transform = 'none';
+        _phoneEl.style.left = '0px';
+        _phoneEl.style.top = (view?.offsetTop ?? 0) + 'px';
+        return;
+    }
     if (view && view.scale === 1 && (view.height < innerHeight - 60 || view.offsetTop > 0)) {
         _phoneEl.style.transform = 'translate(-50%, -50%)';
         _phoneEl.style.left = '50vw';
@@ -1048,7 +1008,7 @@ function _restorePanelPosition() {
     const s = getSettings();
     if (!_phoneEl) return;
     
-    if (!s.phoneMode && s.panelX && s.panelY) {
+    if (s.panelX && s.panelY) {
         _phoneEl.style.transform = 'none';
         _phoneEl.style.left = 'clamp(0px, ' + s.panelX + ', 100vw - ' + _phoneEl.offsetWidth + 'px)';
         _phoneEl.style.top = 'clamp(0px, ' + s.panelY + ', 100dvh - ' + _phoneEl.offsetHeight + 'px)';
@@ -3525,16 +3485,6 @@ function _renderPhoneSettingsApp(pageId, params, screen) {
 <div class="rpg-phone-settings-app">
   <h3>SillyPhone Settings</h3>
   <label class="rpg-phone-settings-row">
-    <span style="flex:1">Phone Size (%)</span>
-    <input type="range" id="rpg_phone_scale" min="50" max="200" value="${s.phoneScale || 100}"/>
-    <span id="rpg_phone_scale_lbl" style="width:40px;text-align:right">${s.phoneScale || 100}%</span>
-  </label>
-  <label class="rpg-phone-settings-row">
-    <span style="flex:1">Laptop Size (%)</span>
-    <input type="range" id="rpg_laptop_scale" min="50" max="200" value="${s.laptopScale || 100}"/>
-    <span id="rpg_laptop_scale_lbl" style="width:40px;text-align:right">${s.laptopScale || 100}%</span>
-  </label>
-  <label class="rpg-phone-settings-row">
     <span>Include active card & world context in AI prompts</span>
     <input type="checkbox" id="rpg_phone_card_ctx_toggle" ${s.includeCardContext !== false ? 'checked' : ''}/>
   </label>
@@ -3572,35 +3522,6 @@ function _renderPhoneSettingsApp(pageId, params, screen) {
   <button class="rpg-phone-btn rpg-phone-btn-danger" id="rpg_phone_reset_all_btn">⚠️ Reset All Phone Data</button>
 </div>`;
 
-    
-    const inPhoneScale = document.getElementById('rpg_phone_scale');
-    const inPhoneLbl = document.getElementById('rpg_phone_scale_lbl');
-    inPhoneScale?.addEventListener('input', () => {
-        s.phoneScale = parseInt(inPhoneScale.value, 10);
-        if (inPhoneLbl) inPhoneLbl.textContent = `${s.phoneScale}%`;
-        saveSettings();
-        if (_isOpen && !globalThis._rpgLaptopMode) { _isOpen = false; openPhone(); }
-    });
-    
-    const inLaptopScale = document.getElementById('rpg_laptop_scale');
-    const inLaptopLbl = document.getElementById('rpg_laptop_scale_lbl');
-    inLaptopScale?.addEventListener('input', () => {
-        s.laptopScale = parseInt(inLaptopScale.value, 10);
-        if (inLaptopLbl) inLaptopLbl.textContent = `${s.laptopScale}%`;
-        saveSettings();
-        if (_isOpen && globalThis._rpgLaptopMode) { _isOpen = false; openPhone(); }
-    });
-    
-    const inResetDims = document.getElementById('rpg_reset_dims_btn');
-    inResetDims?.addEventListener('click', () => {
-        delete s.customPhoneWidth;
-        delete s.customPhoneHeight;
-        delete s.customLaptopWidth;
-        delete s.customLaptopHeight;
-        saveSettings();
-        if (_isOpen) { _isOpen = false; openPhone(); }
-    });
-    
     document.getElementById('rpg_phone_card_ctx_toggle')?.addEventListener('change', e => { s.includeCardContext = e.target.checked; saveSettings(); });
     document.getElementById('rpg_phone_multihog_toggle')?.addEventListener('change', e => { s.multihogMode = e.target.checked; saveSettings(); });
     document.getElementById('rpg_phone_autoputdown_toggle')?.addEventListener('change', e => { s.autoPutDownMessage = e.target.checked; saveSettings(); });
@@ -3651,22 +3572,6 @@ function _buildSettingsHTML() {
         </div>
         <div class="sillyphone-setting-row" style="margin-bottom:8px;">
           <label><input type="checkbox" id="sp_multihog_cb" ${s.multihogMode ? 'checked' : ''}/> Enable Multihog Mode (Read PC data)</label>
-        </div>
-        <div class="sillyphone-setting-row" style="margin-bottom:8px;">
-          <label><input type="checkbox" id="sp_phone_mode_cb" ${s.phoneMode ? 'checked' : ''}/> Phone Mode (Mobile layout support)</label>
-        </div>
-        <div class="sillyphone-setting-row" style="margin-bottom:8px;">
-          <label style="flex:1">Phone Size (%)</label>
-          <input type="range" id="sp_phone_scale" min="50" max="200" value="${s.phoneScale || 100}"/>
-          <span id="sp_phone_scale_label">${s.phoneScale || 100}%</span>
-        </div>
-        <div class="sillyphone-setting-row" style="margin-bottom:8px;">
-          <label style="flex:1">Laptop Size (%)</label>
-          <input type="range" id="sp_laptop_scale" min="50" max="200" value="${s.laptopScale || 100}"/>
-          <span id="sp_laptop_scale_label">${s.laptopScale || 100}%</span>
-        </div>
-        <div class="sillyphone-setting-row" style="margin-bottom:8px;">
-          <button id="sp_reset_dimensions_btn" style="width:100%; padding:6px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:white; border-radius:6px; cursor:pointer;">Reset Manual Custom Dimensions</button>
         </div>
         <div class="sillyphone-setting-row" style="margin-bottom:8px;">
           <label><input type="checkbox" id="sp_auto_nav_cb" ${s.experimentalAutoNavigate ? 'checked' : ''}/> [Experimental] Auto-Navigate on Phone Action</label>
@@ -3856,24 +3761,6 @@ function _bindSettingsPanel() {
         }
     });
 
-    document.getElementById('sp_phone_mode_cb')?.addEventListener('change', e => { s.phoneMode = e.target.checked; saveSettings(); });
-    const psSlider = document.getElementById('sp_phone_scale');
-    const psLabel = document.getElementById('sp_phone_scale_label');
-    psSlider?.addEventListener('input', () => {
-        s.phoneScale = parseInt(psSlider.value, 10);
-        if (psLabel) psLabel.textContent = `${s.phoneScale}%`;
-        saveSettings();
-        if (_isOpen && !globalThis._rpgLaptopMode) { _isOpen = false; openPhone(); }
-    });
-    
-    const lsSlider = document.getElementById('sp_laptop_scale');
-    const lsLabel = document.getElementById('sp_laptop_scale_label');
-    lsSlider?.addEventListener('input', () => {
-        s.laptopScale = parseInt(lsSlider.value, 10);
-        if (lsLabel) lsLabel.textContent = `${s.laptopScale}%`;
-        saveSettings();
-        if (_isOpen && globalThis._rpgLaptopMode) { _isOpen = false; openPhone(); }
-    });
     document.getElementById('sp_auto_nav_cb')?.addEventListener('change', e => { s.experimentalAutoNavigate = e.target.checked; saveSettings(); });
     document.getElementById('sp_prof_vis_inst')?.addEventListener('change', e => { s.profileVisualPrompt = e.target.value; saveSettings(); });
     const ctxSlider = document.getElementById('sp_ctx_depth');
@@ -3898,30 +3785,18 @@ function _buildFAB() {
     // SillyTavern's transformed root can have zero height. Anchor to the viewport.
     if (s.fabX && s.fabY) {
         container.style.left = 'clamp(0px, ' + s.fabX + ', 100vw - 56px)';
-        container.style.top = 'clamp(0px, ' + s.fabY + ', 100dvh - 124px)';
-    } else if (s.phoneMode) {
-        container.style.left = '50vw';
-        container.style.top = '50dvh';
-        container.style.transform = 'translate(-50%, -50%)';
+        container.style.top = 'clamp(0px, ' + s.fabY + ', 100dvh - 56px)';
     } else {
         container.style.top = 'calc(100dvh - 20px)';
         container.style.transform = 'translateY(-100%)';
         container.style.right = '20px';
     }
 
-    const fabLaptop = document.createElement('button');
-    fabLaptop.className = 'sillyphone-fab-btn';
-    fabLaptop.title = 'SillyLaptop';
-    fabLaptop.innerHTML = `💻`;
-    
     const fabPhone = document.createElement('button');
     fabPhone.className = 'sillyphone-fab-btn';
     fabPhone.title = 'SillyPhone';
     fabPhone.innerHTML = `📱<span id="sillyphone-fab-badge"></span>`;
 
-    if (s.laptopModeEnabled !== false) {
-        container.appendChild(fabLaptop);
-    }
     container.appendChild(fabPhone);
     document.body.appendChild(container);
 
@@ -3937,18 +3812,11 @@ function _buildFAB() {
         const { fabX, fabY } = getSettings();
         if (!fabX || !fabY) return;
         container.style.left = 'clamp(0px, ' + fabX + ', 100vw - 56px)';
-        container.style.top = 'clamp(0px, ' + fabY + ', 100dvh - 124px)';
+        container.style.top = 'clamp(0px, ' + fabY + ', 100dvh - 56px)';
     });
 
     fabPhone.addEventListener('click', (e) => {
         e.stopPropagation();
-        globalThis._rpgLaptopMode = false;
-        togglePhone();
-    });
-    
-    fabLaptop.addEventListener('click', (e) => {
-        e.stopPropagation();
-        globalThis._rpgLaptopMode = true;
         togglePhone();
     });
 
