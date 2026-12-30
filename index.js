@@ -782,7 +782,7 @@ function openPhone() {
     
     _phoneEl.style.display = 'flex';
     _applyGenreSkin();
-    _restorePanelPosition();
+    _layoutPhone();
     _updateStatusBar();
     _navigateHome();
     
@@ -911,6 +911,9 @@ function _buildPhonePanel() {
     _phoneEl.innerHTML = putDownBtn + _phoneShellHTML();
 
     document.body.appendChild(_phoneEl);
+    window.addEventListener('resize', _layoutPhone);
+    window.visualViewport?.addEventListener('resize', _layoutPhone);
+    window.visualViewport?.addEventListener('scroll', _layoutPhone);
     
     ['mousemove', 'mousedown', 'keydown', 'wheel', 'touchstart'].forEach(evt => {
         _phoneEl.addEventListener(evt, _recordPhoneActivity, { passive: true });
@@ -1022,6 +1025,23 @@ function _applyGenreSkin() {
     _phoneEl.classList.remove('rpg-phone--scifi', 'rpg-phone--horror');
     const skin = GENRE_SKIN[genre];
     if (skin) _phoneEl.classList.add(skin);
+}
+
+// Android's keyboard can shrink only the visual viewport, leaving 100dvh unchanged.
+function _layoutPhone() {
+    if (!_isOpen) return;
+    const view = window.visualViewport;
+    const height = view?.height ?? window.innerHeight;
+    const compact = height < 460;
+    _phoneEl.classList.toggle('rpg-phone--compact', compact);
+    _phoneEl.style.setProperty('--phone-visible-height', Math.floor(height) + 'px');
+    if (view && view.scale === 1 && (view.height < innerHeight - 60 || view.offsetTop > 0)) {
+        _phoneEl.style.transform = 'translate(-50%, -50%)';
+        _phoneEl.style.left = '50vw';
+        _phoneEl.style.top = (view.offsetTop + height / 2) + 'px';
+        return;
+    }
+    _restorePanelPosition();
 }
 
 function _restorePanelPosition() {
@@ -2222,7 +2242,7 @@ Reply ONLY with: {"body":"full post body text","comments":[{"author":"u/name","u
             } catch (e) {}
         };
         document.getElementById('rph_dm_send')?.addEventListener('click', sendMsg);
-        document.getElementById('rph_dm_input')?.addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+        document.getElementById('rph_dm_input')?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) sendMsg(); });
         return;
     }
 }
@@ -3047,7 +3067,7 @@ ${ctx.cardBlock ? `## WORLD & ACTIVE CARD CONTEXT\n${ctx.cardBlock}\n\n` : ''}${
         };
 
         document.getElementById('rpg_phone_sms_send')?.addEventListener('click', sendMsg);
-        document.getElementById('rpg_phone_sms_input')?.addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+        document.getElementById('rpg_phone_sms_input')?.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) sendMsg(); });
     }
 }
 
@@ -3911,6 +3931,14 @@ function _buildFAB() {
         settings.fabY = top;
         saveSettings();
     }, target => target.closest('.sillyphone-fab-btn')?.click());
+
+    // Keep a dragged launcher reachable after rotation without overwriting its saved position.
+    window.addEventListener('resize', () => {
+        const { fabX, fabY } = getSettings();
+        if (!fabX || !fabY) return;
+        container.style.left = 'clamp(0px, ' + fabX + ', 100vw - 56px)';
+        container.style.top = 'clamp(0px, ' + fabY + ', 100dvh - 124px)';
+    });
 
     fabPhone.addEventListener('click', (e) => {
         e.stopPropagation();

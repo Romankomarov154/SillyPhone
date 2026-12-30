@@ -1,5 +1,11 @@
 # SillyPhone Changelog
 
+## [1.4.2] - Mobile messaging
+
+- Fit SMS threads to the visible area when the on-screen keyboard opens.
+- Keep the launcher reachable after rotation and avoid sending during IME composition.
+- Tested with simulated touch and viewport changes on SillyTavern 1.20.2. Physical Android testing is pending.
+
 ## [1.4.1] - SillyTavern 1.20.2 compatibility
 
 - Position the launcher and panel relative to the viewport on mobile.

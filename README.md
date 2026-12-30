@@ -1,7 +1,7 @@
 # SillyPhone 📱
 
 Maintenance fork of [Mimo433/SillyPhone](https://github.com/Mimo433/SillyPhone).
-Version 1.4.1 was tested on SillyTavern 1.20.2 with a mouse and emulated touch input.
+Version 1.4.2 was tested on SillyTavern 1.20.2 with a mouse and emulated touch input.
 If you have the original installed, back up your settings and replace the old extension before installing this fork. Both use the same folder and settings key.
 
 A full-featured smartphone simulation extension for [SillyTavern](https://github.com/SillyTavern/SillyTavern).

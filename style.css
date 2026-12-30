@@ -306,13 +306,13 @@
 .rpg-phone-sms-avatar { width: 44px; height: 44px; border-radius: 22px; background: linear-gradient(135deg, #6c63ff, #4a43e0); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: #fff; flex-shrink: 0; }
 .rpg-phone-sms-contact-name { font-size: 14px; font-weight: 600; }
 .rpg-phone-sms-last-msg { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; }
-.rpg-phone-sms-thread { display: flex; flex-direction: column; height: 100%; min-height: 500px; }
+.rpg-phone-sms-thread { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .rpg-phone-sms-bubbles { flex: 1; padding: 16px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .rpg-phone-sms-bubble { max-width: 75%; padding: 10px 14px; border-radius: 18px; font-size: 14px; line-height: 1.4; word-break: break-word; }
 .rpg-phone-sms-out { align-self: flex-end; background: linear-gradient(135deg, #6c63ff, #4a43e0); color: #fff; border-bottom-right-radius: 4px; }
 .rpg-phone-sms-in { align-self: flex-start; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.9); border-bottom-left-radius: 4px; }
 .rpg-phone-sms-compose { display: flex; padding: 12px; gap: 8px; border-top: 1px solid rgba(255,255,255,0.07); background: rgba(0,0,0,0.2); flex-shrink: 0; }
-.rpg-phone-sms-input { flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 10px 16px; color: #e0e0e0; font-size: 14px; outline: none; }
+.rpg-phone-sms-input { flex: 1; min-width: 0; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 10px 16px; color: #e0e0e0; font-size: 14px; outline: none; }
 .rpg-phone-sms-input:focus { border-color: rgba(108,99,255,0.5); }
 .rpg-phone-sms-send-btn { width: 40px; height: 40px; border-radius: 20px; border: none; background: linear-gradient(135deg, #6c63ff, #4a43e0); color: #fff; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: transform 0.15s; }
 .rpg-phone-sms-send-btn:hover { transform: scale(1.1); }
@@ -513,3 +513,14 @@
 .rpg-phone[data-device="laptop"] .rpg-phone-sms-bubble {
     max-width: 60%;
 }
+
+
+/* Leave the composer in view while Android's on-screen keyboard is open. */
+#sillyphone_panel .rpg-phone-shell {
+    max-height: min(90dvh, calc(var(--phone-visible-height, 100dvh) - 16px));
+    min-height: 0;
+}
+.rpg-phone--compact .rpg-phone-shell { border-radius: 16px; }
+.rpg-phone--compact .rpg-phone-statusbar { height: 24px; padding-top: 2px; }
+.rpg-phone--compact .rpg-phone-sms-compose { padding: 4px 10px; }
+.rpg-phone--compact .rpg-phone-shell:has(.rpg-phone-sms-thread) .rpg-phone-dock { display: none; }
