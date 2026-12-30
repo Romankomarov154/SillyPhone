@@ -838,64 +838,49 @@ function togglePhone() {
 // Draggable helper
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Makes an element draggable.
- * onDragEnd is called with (left, top, wasDragged).
- * wasDragged is true only if the pointer moved more than DRAG_THRESHOLD px.
- * Returns false from onDragEnd when it was just a click — caller can use this
- * to distinguish a click from a real drag.
- */
-const DRAG_THRESHOLD = 12; // pixels — higher for mobile touch tolerance
-function _makeDraggable(el, handleEl, onDragEnd) {
-    let x0 = 0, y0 = 0, startL = 0, startT = 0, moved = false, startTime = 0;
+const DRAG_THRESHOLD = 12;
+function _makeDraggable(el, handle, onDragEnd) {
+    let drag = null;
+    let suppressClick = false;
+    handle.style.touchAction = 'none';
 
-    handleEl.addEventListener('mousedown', startDrag);
-    handleEl.addEventListener('touchstart', e => { e.preventDefault(); startDrag(e.touches[0]); }, { passive: false });
-
-    function startDrag(e) {
-        x0 = e.clientX; y0 = e.clientY;
-        moved = false;
-        startTime = Date.now();
+    handle.addEventListener('pointerdown', e => {
+        if (!e.isPrimary || e.button !== 0 || drag) return;
+        suppressClick = false;
         const rect = el.getBoundingClientRect();
-        startL = rect.left; startT = rect.top;
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: rect.left, top: rect.top };
+        // Capture on the actual button so a tap still delivers its native click.
+        e.target.setPointerCapture(e.pointerId);
+    });
 
-        document.addEventListener('mousemove', onMove);
-        document.addEventListener('mouseup',   onUp);
-        document.addEventListener('touchmove',  onTouchMove, { passive: false });
-        document.addEventListener('touchend',   onTouchEnd);
+    handle.addEventListener('pointermove', e => {
+        if (drag?.id !== e.pointerId) return;
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        if (!suppressClick && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+        suppressClick = true;
+        el.style.transform = 'none';
+        el.style.right = el.style.bottom = 'auto';
+        el.style.left = Math.max(0, Math.min(innerWidth - el.offsetWidth, drag.left + dx)) + 'px';
+        el.style.top = Math.max(0, Math.min(innerHeight - el.offsetHeight, drag.top + dy)) + 'px';
+    });
+
+    handle.addEventListener('pointerup', e => {
+        if (drag?.id !== e.pointerId) return;
+        drag = null;
+        if (suppressClick) onDragEnd(el.style.left, el.style.top);
+    });
+    function cancel(e) {
+        if (drag?.id === e.pointerId) drag = null;
     }
-    function onTouchMove(e) { e.preventDefault(); onMove(e.touches[0]); }
-    function onMove(e) {
-        const dx = e.clientX - x0;
-        const dy = e.clientY - y0;
-        // Only start actually moving after threshold — avoids accidental drags on click
-        if (!moved && Math.sqrt(dx * dx + dy * dy) < DRAG_THRESHOLD) return;
-        if (!moved) {
-            // Commit position now that we know it's a real drag
-            moved = true;
-            el.style.transform = 'none';
-            el.style.left = startL + 'px';
-            el.style.top  = startT + 'px';
+    handle.addEventListener('pointercancel', cancel);
+    handle.addEventListener('lostpointercapture', cancel);
+    handle.addEventListener('click', e => {
+        if (suppressClick && e.detail !== 0) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
         }
-        el.style.left = (startL + dx) + 'px';
-        el.style.top  = (startT + dy) + 'px';
-    }
-    function onTouchEnd(e) {
-        // On mobile, treat short taps (< 300ms, < 15px total movement) as clicks not drags
-        const elapsed = Date.now() - startTime;
-        const touch = e.changedTouches?.[0];
-        let dist = 0;
-        if (touch) dist = Math.sqrt((touch.clientX - x0) ** 2 + (touch.clientY - y0) ** 2);
-        if (elapsed < 300 && dist < 15) moved = false;
-        onUp();
-    }
-    function onUp() {
-        document.removeEventListener('mousemove', onMove);
-        document.removeEventListener('mouseup',   onUp);
-        document.removeEventListener('touchmove',  onTouchMove);
-        document.removeEventListener('touchend',   onTouchEnd);
-        if (onDragEnd) onDragEnd(el.style.left, el.style.top, moved);
-    }
+    }, true);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1036,19 +1021,14 @@ function _restorePanelPosition() {
     const s = getSettings();
     if (!_phoneEl) return;
     
-    if (s.phoneMode) {
-        // On mobile, always center the phone panel on screen
-        _phoneEl.style.transform = 'translate(-50%, -50%)';
-        _phoneEl.style.left = '50%';
-        _phoneEl.style.top  = '50%';
-    } else if (s.panelX && s.panelY) {
+    if (!s.phoneMode && s.panelX && s.panelY) {
         _phoneEl.style.transform = 'none';
-        _phoneEl.style.left = s.panelX;
-        _phoneEl.style.top  = s.panelY;
+        _phoneEl.style.left = 'clamp(0px, ' + s.panelX + ', 100vw - ' + _phoneEl.offsetWidth + 'px)';
+        _phoneEl.style.top = 'clamp(0px, ' + s.panelY + ', 100dvh - ' + _phoneEl.offsetHeight + 'px)';
     } else {
         _phoneEl.style.transform = 'translate(-50%, -50%)';
-        _phoneEl.style.left = '50%';
-        _phoneEl.style.top  = '50%';
+        _phoneEl.style.left = '50vw';
+        _phoneEl.style.top = '50dvh';
     }
 }
 
@@ -3768,7 +3748,7 @@ function _bindSettingsPanel() {
     }
 
     const s = getSettings();
-    document.getElementById('sp_enabled_cb')?.addEventListener('change', e => { s.enabled = e.target.checked; saveSettings(); const fab = document.getElementById('sillyphone-fab'); if (fab) fab.style.display = s.enabled ? 'flex' : 'none'; });
+    document.getElementById('sp_enabled_cb')?.addEventListener('change', e => { s.enabled = e.target.checked; saveSettings(); const fab = document.getElementById('sillyphone-fab-container'); if (fab) fab.style.display = s.enabled ? 'flex' : 'none'; });
     document.getElementById('sp_card_ctx_cb')?.addEventListener('change', e => { s.includeCardContext = e.target.checked; saveSettings(); });
     document.getElementById('sp_multihog_cb')?.addEventListener('change', e => { s.multihogMode = e.target.checked; saveSettings(); });
     document.getElementById('sp_autoputdown_cb')?.addEventListener('change', e => { s.autoPutDownMessage = e.target.checked; saveSettings(); });
@@ -3887,19 +3867,18 @@ function _buildFAB() {
     const s = getSettings();
     const container = document.createElement('div');
     container.id = 'sillyphone-fab-container';
-    container.style.touchAction = 'none';
     
-    // Default position or restored
+    // SillyTavern's transformed root can have zero height. Anchor to the viewport.
     if (s.fabX && s.fabY) {
-        container.style.left   = s.fabX;
-        container.style.top    = s.fabY;
-        container.style.bottom = 'auto';
-        container.style.right  = 'auto';
+        container.style.left = 'clamp(0px, ' + s.fabX + ', 100vw - 56px)';
+        container.style.top = 'clamp(0px, ' + s.fabY + ', 100dvh - 124px)';
     } else if (s.phoneMode) {
-        container.style.left = 'calc(50% - 28px)';
-        container.style.top = 'calc(50% - 28px)';
+        container.style.left = '50vw';
+        container.style.top = '50dvh';
+        container.style.transform = 'translate(-50%, -50%)';
     } else {
-        container.style.bottom = '20px';
+        container.style.top = 'calc(100dvh - 20px)';
+        container.style.transform = 'translateY(-100%)';
         container.style.right = '20px';
     }
 
@@ -3919,12 +3898,11 @@ function _buildFAB() {
     container.appendChild(fabPhone);
     document.body.appendChild(container);
 
-    _makeDraggable(container, container, (left, top, wasDragged) => {
-        if (wasDragged) {
-            const s2 = getSettings();
-            s2.fabX = left; s2.fabY = top;
-            saveSettings();
-        }
+    _makeDraggable(container, container, (left, top) => {
+        const settings = getSettings();
+        settings.fabX = left;
+        settings.fabY = top;
+        saveSettings();
     });
 
     fabPhone.addEventListener('click', (e) => {
@@ -3994,13 +3972,13 @@ Reply ONLY with valid JSON. CRITICAL: DO NOT wrap the output in markdown code bl
 
 function _hookEvents() {
     const ctx = getSTContext();
-    if (!ctx.eventSource || !ctx.event_types) {
+    if (!ctx.eventSource || !(ctx.eventTypes || ctx.event_types)) {
         // Poll until events are available
         setTimeout(_hookEvents, 1000);
         return;
     }
 
-    const { eventSource, event_types } = ctx;
+    const { eventSource, eventTypes: event_types = ctx.event_types } = ctx;
 
     // After each AI message → maybe fire NPC contact + update times
     eventSource.on(event_types.MESSAGE_RECEIVED, () => {

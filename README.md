@@ -1,5 +1,9 @@
 # SillyPhone 📱
 
+Maintenance fork of [Mimo433/SillyPhone](https://github.com/Mimo433/SillyPhone).
+Version 1.4.1 was tested on SillyTavern 1.20.2 with a mouse and emulated touch input.
+If you have the original installed, back up your settings and replace the old extension before installing this fork. Both use the same folder and settings key.
+
 A full-featured smartphone simulation extension for [SillyTavern](https://github.com/SillyTavern/SillyTavern).
 
 ## Features
@@ -25,7 +29,7 @@ A full-featured smartphone simulation extension for [SillyTavern](https://github
 
 ### Method 1: SillyTavern Extension Manager (Recommended)
 1. In SillyTavern, go to **Extensions** → **Install extension**
-2. Paste: `https://github.com/Mimo433/SillyPhone`
+2. Paste: `https://github.com/Romankomarov154/SillyPhone`
 3. Click Install
 
 ### Method 2: Manual

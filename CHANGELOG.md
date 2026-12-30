@@ -1,5 +1,11 @@
 # SillyPhone Changelog
 
+## [1.4.1] - SillyTavern 1.20.2 compatibility
+
+- Position the launcher and panel relative to the viewport on mobile.
+- Keep native button taps and suppress clicks after dragging with a mouse or touch.
+- Fix the launcher visibility toggle and use the current eventTypes API with a fallback.
+
 ## [1.4.0] - Laptop Mode, Reddit Feed, & Stability Fixes
 
 ### ✨ New Features
