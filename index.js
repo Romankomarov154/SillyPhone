@@ -839,7 +839,7 @@ function togglePhone() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 const DRAG_THRESHOLD = 12;
-function _makeDraggable(el, handle, onDragEnd) {
+function _makeDraggable(el, handle, onDragEnd, onTap) {
     let drag = null;
     let suppressClick = false;
     handle.style.touchAction = 'none';
@@ -868,7 +868,14 @@ function _makeDraggable(el, handle, onDragEnd) {
     handle.addEventListener('pointerup', e => {
         if (drag?.id !== e.pointerId) return;
         drag = null;
-        if (suppressClick) onDragEnd(el.style.left, el.style.top);
+        if (suppressClick) {
+            onDragEnd(el.style.left, el.style.top);
+        } else if (onTap && e.pointerType === 'touch') {
+            // Browsers may omit the compatibility click immediately after a swipe.
+            // Handle touch once here and ignore its subsequent native click.
+            suppressClick = true;
+            onTap(e.target);
+        }
     });
     function cancel(e) {
         if (drag?.id === e.pointerId) drag = null;
@@ -3903,7 +3910,7 @@ function _buildFAB() {
         settings.fabX = left;
         settings.fabY = top;
         saveSettings();
-    });
+    }, target => target.closest('.sillyphone-fab-btn')?.click());
 
     fabPhone.addEventListener('click', (e) => {
         e.stopPropagation();
